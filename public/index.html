@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudVault</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 40px;
+      background: #f5f5f5;
+      color: #333;
+    }
+
+    h1 {
+      color: #2c3e50;
+      text-align: center;
+    }
+
+    #uploadForm {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    #uploadForm input[type="file"] {
+      padding: 5px;
+    }
+
+    #uploadForm button {
+      padding: 6px 12px;
+      background: #3498db;
+      border: none;
+      color: white;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    #uploadForm button:hover {
+      background: #2980b9;
+    }
+
+    #uploadStatus {
+      text-align: center;
+      margin-bottom: 20px;
+      font-weight: bold;
+      color: green;
+    }
+
+    .file-list {
+      max-width: 600px;
+      margin: auto;
+      background: white;
+      border-radius: 6px;
+      padding: 20px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .file-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .file-item:last-child {
+      border-bottom: none;
+    }
+
+    .file-item a {
+      color: #3498db;
+      text-decoration: none;
+    }
+
+    .file-item button {
+      background: #e74c3c;
+      color: white;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .file-item button:hover {
+      background: #c0392b;
+    }
+  </style>
+</head>
+<body>
+  <h1>CloudVault</h1>
+
+  <!-- Upload Form -->
+  <form id="uploadForm" enctype="multipart/form-data">
+    <input type="file" name="file" id="fileInput" required />
+    <button type="submit">Upload</button>
+  </form>
+
+  <p id="uploadStatus"></p>
+
+  <!-- File List -->
+  <div class="file-list">
+    <h2>Files</h2>
+    <ul id="files"></ul>
+  </div>
+
+  <script>
+    const uploadForm = document.getElementById('uploadForm');
+    const fileInput = document.getElementById('fileInput');
+    const uploadStatus = document.getElementById('uploadStatus');
+    const fileList = document.getElementById('files');
+
+    // Upload file
+    uploadForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!fileInput.files.length) return alert('Choose a file!');
+
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      const data = await res.json();
+      uploadStatus.textContent = data.message || 'Upload done';
+      fileInput.value = '';
+      loadFiles();
+    });
+
+    // Load files list
+    async function loadFiles() {
+      const res = await fetch('/api/files');
+      const files = await res.json();
+      fileList.innerHTML = '';
+
+      files.forEach((f) => {
+        const li = document.createElement('li');
+        li.className = 'file-item';
+
+        const fileLink = document.createElement('a');
+        fileLink.href = f.publicUrl || f.signedUrl || '#';
+        fileLink.textContent = f.name;
+        fileLink.target = '_blank';
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.textContent = 'Delete';
+        deleteBtn.addEventListener('click', async () => {
+          if (!confirm(`Delete ${f.name}?`)) return;
+          const delRes = await fetch(`/api/delete/${f.name}`, { method: 'DELETE' });
+          const delData = await delRes.json();
+          alert(delData.message || 'Deleted');
+          loadFiles();
+        });
+
+        li.appendChild(fileLink);
+        li.appendChild(deleteBtn);
+        fileList.appendChild(li);
+      });
+    }
+
+    // Initial load
+    loadFiles();
+  </script>
+</body>
+</html>
